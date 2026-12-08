@@ -12,13 +12,21 @@ export function isVideoPath(path: string): boolean {
   return VIDEO_EXTENSIONS.test(path);
 }
 
+// Photos bundled with the app (public/samples) for the sample reviews in
+// supabase/sample-data.sql. Only this exact prefix is served as-is, so a
+// stored path can't point the app at some outside image.
+const SAMPLE_PREFIX = "/samples/";
+const isSamplePath = (path: string) => path.startsWith(SAMPLE_PREFIX) && !path.includes("..");
+
 export function mediaUrl(path: string): string {
+  if (isSamplePath(path)) return path;
   if (!supabase) return "";
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
 export async function deleteSetMedia(paths: string[]): Promise<void> {
-  if (!supabase || paths.length === 0) return;
-  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+  const stored = paths.filter((p) => !isSamplePath(p));
+  if (!supabase || stored.length === 0) return;
+  const { error } = await supabase.storage.from(BUCKET).remove(stored);
   if (error) console.error("[media] delete failed:", error);
 }

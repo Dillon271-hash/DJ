@@ -90,6 +90,23 @@ where not exists (
   where x.user_id = u.id::uuid and x.artist = l.artist and x.date = l.d::date
 );
 
+-- ---------- photos on 9 of the sample sets ----------
+-- The photos ship with the app (public/samples), so nothing is uploaded.
+-- Only touches sets that belong to the 5 sample accounts above.
+update public.logs l set media_paths = m.paths
+from (values
+  ('5a000000-0000-4000-8000-000000000001', 'Fisher',             array['/samples/hearts.jpg']),
+  ('5a000000-0000-4000-8000-000000000001', 'Chris Lake',         array['/samples/dj-booth.jpg']),
+  ('5a000000-0000-4000-8000-000000000002', 'Four Tet',           array['/samples/stage-glow.jpg', '/samples/hands-up.jpg']),
+  ('5a000000-0000-4000-8000-000000000002', 'Charlotte de Witte', array['/samples/purple-lights.jpg']),
+  ('5a000000-0000-4000-8000-000000000003', 'Prospa',             array['/samples/warehouse.jpg']),
+  ('5a000000-0000-4000-8000-000000000003', 'Skrillex',           array['/samples/confetti-blue.jpg']),
+  ('5a000000-0000-4000-8000-000000000004', 'Eric Prydz',         array['/samples/lasers.jpg']),
+  ('5a000000-0000-4000-8000-000000000005', 'Carl Cox',           array['/samples/confetti-night.jpg']),
+  ('5a000000-0000-4000-8000-000000000005', 'Tale Of Us',         array['/samples/festival-stage.jpg'])
+) as m(uid, artist, paths)
+where l.user_id = m.uid::uuid and l.artist = m.artist;
+
 -- ============================================================
 -- REMOVE all sample data (run this block on its own when you want it gone).
 -- Deleting the accounts also deletes their profiles and sets.
