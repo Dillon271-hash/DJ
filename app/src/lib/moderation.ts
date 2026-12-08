@@ -21,6 +21,8 @@ export const TERMS = [
   "cunt", "pussy", "cock", "cocksucker", "blowjob", "handjob", "rimjob", "cum", "cumshot",
   "jizz", "porn", "porno", "dildo", "whore", "slut", "slutty", "nudes", "titties", "pussies", "rape", "rapist",
   "molest", "molester", "pedo", "pedophile", "paedophile",
+  "penis", "vagina", "boob", "boobs", "tits", "anal", "anus", "genitals", "orgasm", "horny", "boner", "erection",
+  "masturbate", "masturbating", "masturbation", "ejaculate", "semen", "testicle", "testicles", "scrotum", "clit",
   // hate
   "nazi", "heil", "kkk",
 ] as const;
