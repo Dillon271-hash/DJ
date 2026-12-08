@@ -2,7 +2,7 @@
 --
 -- Creates 5 sample accounts (emails end in @sample.disko.host, which no
 -- one can sign in to) and 15 rated sets across Miami, Brooklyn and LA.
--- Safe to run more than once: it replaces the sample sets each time.
+-- Safe to run more than once: it only adds what's missing and never deletes.
 -- Run supabase/schema.sql first.
 --
 -- To remove ALL sample data later (do this before a real launch), run
@@ -42,7 +42,7 @@ from (values
 where p.id = c.id::uuid;
 
 -- ---------- 15 sample sets ----------
-delete from public.logs where user_id in (select id from auth.users where email like '%@sample.disko.host');
+-- Only adds sets that aren't there yet; never deletes anything.
 
 insert into public.logs (user_id, artist, event, date, bucket, score, venue_bucket, venue_score, note, created_at)
 select u.id::uuid, l.artist, l.event, l.d::date, l.bucket, l.score, l.vb, l.vs, l.note,
@@ -84,7 +84,11 @@ from (values
   ('5a000000-0000-4000-8000-000000000005', 'Tale Of Us', 'Ultra Music Festival, Miami, FL', '2026-03-28', 'not', 3.2, 'good', 6.0,
    'Too moody for a 4pm main stage slot. Lost the crowd early.', 15)
 ) as l(uid, artist, event, d, bucket, score, vb, vs, note, n)
-join (select id::text as id from auth.users) u on u.id = l.uid;
+join (select id::text as id from auth.users) u on u.id = l.uid
+where not exists (
+  select 1 from public.logs x
+  where x.user_id = u.id::uuid and x.artist = l.artist and x.date = l.d::date
+);
 
 -- ============================================================
 -- REMOVE all sample data (run this block on its own when you want it gone).
