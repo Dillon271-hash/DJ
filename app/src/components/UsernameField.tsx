@@ -67,6 +67,8 @@ export function UsernameField({
             ? "Checking…"
             : status === "same"
               ? "That's your current username"
+              : status === "offline"
+                ? "Couldn't check right now (can't reach Disko's servers)"
               : "3–20 letters, numbers, _ or .";
 
   return (
@@ -99,4 +101,6 @@ export function UsernameField({
 }
 
 /** Whether a status is good enough to submit. */
-export const usernameOk = (s: UsernameStatus) => s === "available" || s === "unknown";
+// "offline" still lets them try: the real attempt will show what's wrong
+// instead of leaving a dead button.
+export const usernameOk = (s: UsernameStatus) => s === "available" || s === "unknown" || s === "offline";

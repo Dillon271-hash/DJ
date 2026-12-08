@@ -26,6 +26,10 @@ const TIMEOUT_MESSAGE: Record<Mode, string> = {
 // cause in Supabase's settings.
 function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
+  // The request never reached Supabase at all (no connection, or the
+  // project is paused/down). Safari says "Load failed", Chrome "Failed to fetch".
+  if (m.includes("failed to fetch") || m.includes("load failed") || m.includes("networkerror") || m.includes("fetch failed"))
+    return "Can't reach Disko's servers right now. Check your connection and try again in a minute.";
   // An empty "{}" is what Supabase sends back when its request to the
   // email server timed out — i.e. the SMTP settings can't connect.
   if (!m.trim() || m.trim() === "{}" || m.includes("gateway") || m.includes("timeout"))

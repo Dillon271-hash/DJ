@@ -52,7 +52,9 @@ export function rowToLog(row: LogRow): SetLog {
   };
 }
 
-export type UsernameCheck = "available" | "taken" | "invalid" | "unknown";
+/** "offline": the check couldn't reach the server at all (no connection,
+ *  or the Supabase project is paused). */
+export type UsernameCheck = "available" | "taken" | "invalid" | "unknown" | "offline";
 
 export const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 export const cleanUsername = (s: string) => s.trim().replace(/^@/, "").toLowerCase();
@@ -145,10 +147,21 @@ export const useEncoreStore = create<EncoreStore>()((set, get) => ({
   checkUsername: async (candidate) => {
     const u = cleanUsername(candidate);
     if (!USERNAME_RE.test(u)) return "invalid";
-    const { data, error } = await client().rpc("username_available", { candidate: u });
-    // Function missing (schema.sql not re-run yet) — let them try; the
-    // database still refuses a duplicate.
-    if (error) return "unknown";
+    // Never leave the field stuck on "Checking…": give up after 8s.
+    const timeout = new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 8000));
+    const result = await Promise.race([
+      Promise.resolve(client().rpc("username_available", { candidate: u })).catch((e: unknown) => ({ data: null, error: e as Error })),
+      timeout,
+    ]);
+    if (result === "timeout") return "offline";
+    const { data, error } = result;
+    if (error) {
+      const msg = String((error as { message?: string }).message ?? "").toLowerCase();
+      if (msg.includes("fetch") || msg.includes("load failed") || msg.includes("network")) return "offline";
+      // Function missing (schema.sql not re-run yet) — let them try; the
+      // database still refuses a duplicate.
+      return "unknown";
+    }
     return data ? "available" : "taken";
   },
 
