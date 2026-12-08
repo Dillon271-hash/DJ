@@ -4250,7 +4250,8 @@ body:has(.flow) .tabbar {
 }
 
 .username-input.taken,
-.username-input.invalid {
+.username-input.invalid,
+.username-input.blocked {
   border-color: var(--pink);
 }
 
@@ -4265,7 +4266,8 @@ body:has(.flow) .tabbar {
 }
 
 .username-input.taken .username-mark,
-.username-input.invalid .username-mark {
+.username-input.invalid .username-mark,
+.username-input.blocked .username-mark {
   color: var(--pink);
 }
 
@@ -4281,7 +4283,8 @@ body:has(.flow) .tabbar {
 }
 
 .username-hint.taken,
-.username-hint.invalid {
+.username-hint.invalid,
+.username-hint.blocked {
   color: var(--pink);
 }
 
@@ -5758,4 +5761,38 @@ main.content {
   margin-left: auto;
   font-family: var(--font-display);
   color: var(--bone);
+}
+
+/* "This is a prototype" notice on the welcome screen */
+.prototype-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  max-width: 360px;
+  margin: -0.4rem auto 1.6rem;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px dashed color-mix(in srgb, var(--yellow) 55%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--yellow) 7%, transparent);
+  text-align: left;
+}
+
+.prototype-note p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--bone-dim);
+}
+
+.prototype-tag {
+  flex-shrink: 0;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--paper-ink);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
 }

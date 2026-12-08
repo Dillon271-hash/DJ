@@ -2,16 +2,15 @@
 
 Status of Disko against the iOS App Store approval checklist
 (legal, payments & transparency), plus the extra Apple rules that apply to
-an app like this one. Replace `<your-domain>` with the Vercel address the
-app is served from (e.g. `dj-app-coral.vercel.app`).
+an app like this one. Disko's web address is **disko.host**.
 
 ## Legal links — done
 
 | Link | URL | In the app |
 |---|---|---|
-| Privacy Policy | `https://<your-domain>/privacy` | Account menu (tap your avatar) · sign-up screen |
-| Terms of Service | `https://<your-domain>/terms` | Account menu · sign-up screen |
-| Support | `https://<your-domain>/support` | Account menu · sign-in screen footer |
+| Privacy Policy | `https://disko.host/privacy` | Account menu (tap your avatar) · sign-up screen |
+| Terms of Service | `https://disko.host/terms` | Account menu · sign-up screen |
+| Support | `https://disko.host/support` | Account menu · sign-in screen footer |
 
 - Pages live in `app/public/` (`privacy.html`, `terms.html`,
   `support.html`); `app/vercel.json` turns on clean URLs so they're served
@@ -70,10 +69,16 @@ Disko requires a login, so App Review needs a working test account:
 - **Re-run `app/supabase/schema.sql`** in the Supabase SQL Editor — account
   deletion and several newer features need it.
 - **User-generated content (Apple guideline 1.2).** Apps where people
-  post content others see (notes, photos, comments, usernames) must offer a way to
-  **report** posts/users and to **block** users, act on reports, and
-  publish contact info. Right now reports go through the support email;
-  in-app Report and Block buttons are the next thing to build.
+  post content others see (notes, photos, comments, usernames) must
+  filter objectionable content, offer a way to **report** posts/users and
+  to **block** users, act on reports, and publish contact info.
+  - Filtering: done. Slurs, hate, sexual content and self-harm taunts are
+    blocked in notes, comments, usernames and crew names, both in the app
+    (`src/lib/moderation.ts`) and in the database (`disko_flagged()` in
+    `supabase/schema.sql`). `supabase/cleanup-inappropriate.sql` finds and
+    removes anything posted before the filter existed.
+  - Report and Block buttons: still to build. Until then, reports go
+    through the support email.
 - **A native iOS app.** Disko is a web app today. The App Store needs an
   iOS app built in Xcode on a Mac, usually by wrapping this web app with
   Capacitor and adding native touches (Apple rejects apps that are

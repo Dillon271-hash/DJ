@@ -15,6 +15,7 @@ import { WithWhoInput, type WithTag } from "../components/WithWhoInput";
 import { Busy, Vinyl } from "../components/Vinyl";
 import { spinsEarned } from "../lib/spins";
 import { Doodle } from "../components/Doodle";
+import { FLAGGED_MESSAGE, isFlagged } from "../lib/moderation";
 
 type Step = "where" | "bucket" | "compare" | "venue-bucket" | "venue-compare" | "details" | "done";
 
@@ -166,6 +167,10 @@ export function LogFlow() {
   // ---- Save ----
   async function save() {
     if (!bucket || artistScore === null || !venueBucket || venueScore === null || saving) return;
+    if (isFlagged(note) || isFlagged(artist) || isFlagged(event) || tags.some((t) => isFlagged(t.name))) {
+      setSaveError(FLAGGED_MESSAGE);
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     const mediaPaths = userId && mediaFiles.length > 0 ? await uploadSetMedia(mediaFiles, userId) : [];

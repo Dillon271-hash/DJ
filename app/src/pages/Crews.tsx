@@ -8,6 +8,7 @@ import { CrewBadge } from "../components/CrewBadge";
 import { UserAvatar } from "../components/UserAvatar";
 import { crewPhotoUrl, setCrewPhoto } from "../lib/crewPhotos";
 import { PhotoPickBadge, useObjectUrl } from "../components/PhotoPickBadge";
+import { FLAGGED_MESSAGE, isFlaggedName } from "../lib/moderation";
 
 export function Crews() {
   const crews = useSocial((s) => s.crews);
@@ -156,6 +157,10 @@ function NewCrewSheet({ onClose }: { onClose: () => void }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || saving) return;
+    if (isFlaggedName(name)) {
+      setError(FLAGGED_MESSAGE);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {

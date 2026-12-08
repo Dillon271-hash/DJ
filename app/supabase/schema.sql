@@ -561,3 +561,79 @@ create policy "Save as yourself"
 drop policy if exists "Unsave your own saves" on public.saved_sets;
 create policy "Unsave your own saves"
   on public.saved_sets for delete to authenticated using (user_id = auth.uid());
+
+
+-- ============================================================
+-- Keep it friendly: block slurs, hate speech, sexual content and
+-- self-harm taunts in anything others can see. Mirrors
+-- src/lib/moderation.ts (regenerate the pattern below with
+-- `node scripts/moderation-sql.mjs` after changing the word list there).
+-- Existing rows aren't touched; new and edited ones are checked.
+-- ============================================================
+create or replace function public.disko_flagged(t text)
+returns boolean
+language sql
+immutable
+as $$
+  select coalesce(
+    regexp_replace(lower(translate(t, '0134578@$', 'oieastbas')), '[^a-z]+', ' ', 'g')
+      ~ '(^| )((n+i+g+g+e+r+|n+i+g+g+a+|n+i+g+g+a+h+|k+i+k+e+|c+h+i+n+k+|g+o+o+k+|w+e+t+b+a+c+k+|b+e+a+n+e+r+|r+a+g+h+e+a+d+|t+o+w+e+l+h+e+a+d+|s+a+n+d+n+i+g+g+e+r+|p+a+k+i+|c+o+o+n+|j+i+g+a+b+o+o+|p+o+r+c+h+m+o+n+k+e+y+|z+i+p+p+e+r+h+e+a+d+|f+a+g+g+o+t+|f+a+g+|f+a+g+o+t+|d+y+k+e+|t+r+a+n+n+y+|s+h+e+m+a+l+e+|r+e+t+a+r+d+|r+e+t+a+r+d+e+d+|c+u+n+t+|p+u+s+s+y+|c+o+c+k+|c+o+c+k+s+u+c+k+e+r+|b+l+o+w+j+o+b+|h+a+n+d+j+o+b+|r+i+m+j+o+b+|c+u+m+|c+u+m+s+h+o+t+|j+i+z+z+|p+o+r+n+|p+o+r+n+o+|d+i+l+d+o+|w+h+o+r+e+|s+l+u+t+|s+l+u+t+t+y+|n+u+d+e+s+|t+i+t+t+i+e+s+|p+u+s+s+i+e+s+|r+a+p+e+|r+a+p+i+s+t+|m+o+l+e+s+t+|m+o+l+e+s+t+e+r+|p+e+d+o+|p+e+d+o+p+h+i+l+e+|p+a+e+d+o+p+h+i+l+e+|n+a+z+i+|h+e+i+l+|k+k+k+)(s|es|z|ed|ing)?|(kill (your ?self|urself|yo self)|kys|go die|hope (you|u) die|white power|sieg heil|gas the))( |$)',
+    false
+  );
+$$;
+
+-- Stricter check for one-word names (usernames, crew names): also finds
+-- the worst terms glued into another word.
+create or replace function public.disko_flagged_name(t text)
+returns boolean
+language sql
+immutable
+as $$
+  select public.disko_flagged(regexp_replace(coalesce(t, ''), '[_.]', ' ', 'g'))
+      or coalesce(
+           regexp_replace(lower(translate(t, '0134578@$', 'oieastbas')), '[^a-z]+', '', 'g')
+             ~ '(n+i+g+g+e+r+|n+i+g+g+a+|f+a+g+g+o+t+|c+u+n+t+|r+e+t+a+r+d+|t+r+a+n+n+y+|w+h+o+r+e+|k+i+k+e+|c+h+i+n+k+|w+e+t+b+a+c+k+|c+o+c+k+s+u+c+k+e+r+|j+i+z+z+)',
+           false
+         );
+$$;
+
+create or replace function public.disko_keep_it_friendly()
+returns trigger
+language plpgsql
+as $$
+declare
+  bad boolean := false;
+begin
+  if tg_table_name = 'logs' then
+    bad := public.disko_flagged(new.note) or public.disko_flagged(new.with_who)
+        or public.disko_flagged(new.artist) or public.disko_flagged(new.event);
+  elsif tg_table_name = 'log_comments' then
+    bad := public.disko_flagged(new.body);
+  elsif tg_table_name = 'profiles' then
+    bad := public.disko_flagged_name(new.username) or public.disko_flagged_name(new.display_name);
+  elsif tg_table_name = 'crews' then
+    bad := public.disko_flagged_name(new.name);
+  end if;
+  if bad then
+    raise exception 'Disko keeps it friendly. Take out the slur or explicit language and try again.'
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists keep_it_friendly on public.logs;
+create trigger keep_it_friendly before insert or update on public.logs
+  for each row execute function public.disko_keep_it_friendly();
+
+drop trigger if exists keep_it_friendly on public.log_comments;
+create trigger keep_it_friendly before insert or update on public.log_comments
+  for each row execute function public.disko_keep_it_friendly();
+
+drop trigger if exists keep_it_friendly on public.profiles;
+create trigger keep_it_friendly before insert or update of username, display_name on public.profiles
+  for each row execute function public.disko_keep_it_friendly();
+
+drop trigger if exists keep_it_friendly on public.crews;
+create trigger keep_it_friendly before insert or update of name on public.crews
+  for each row execute function public.disko_keep_it_friendly();

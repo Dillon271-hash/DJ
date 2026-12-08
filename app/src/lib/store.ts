@@ -3,6 +3,7 @@ import type { SupabaseClient, Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { deleteSetMedia } from "./media";
 import type { Bucket, DraftLog, SetLog } from "./types";
+import { isFlagged, isFlaggedName } from "./moderation";
 
 // Every store action below only runs once App.tsx has confirmed
 // isSupabaseConfigured and mounted the rest of the app, so `supabase` is
@@ -40,9 +41,11 @@ export function rowToLog(row: LogRow): SetLog {
     event: row.event,
     date: row.date,
     labels: row.labels ?? undefined,
-    withWho: row.with_who ?? undefined,
+    // Anything written before the filter existed that breaks the rules is
+    // hidden rather than shown (see lib/moderation.ts).
+    withWho: isFlagged(row.with_who) ? undefined : (row.with_who ?? undefined),
     withUserIds: row.with_user_ids ?? undefined,
-    note: row.note ?? undefined,
+    note: isFlagged(row.note) ? undefined : (row.note ?? undefined),
     bucket: row.bucket,
     score: row.score,
     venueBucket: row.venue_bucket ?? undefined,
@@ -54,7 +57,7 @@ export function rowToLog(row: LogRow): SetLog {
 
 /** "offline": the check couldn't reach the server at all (no connection,
  *  or the Supabase project is paused). */
-export type UsernameCheck = "available" | "taken" | "invalid" | "unknown" | "offline";
+export type UsernameCheck = "available" | "taken" | "invalid" | "unknown" | "offline" | "blocked";
 
 export const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 export const cleanUsername = (s: string) => s.trim().replace(/^@/, "").toLowerCase();
@@ -147,6 +150,7 @@ export const useEncoreStore = create<EncoreStore>()((set, get) => ({
   checkUsername: async (candidate) => {
     const u = cleanUsername(candidate);
     if (!USERNAME_RE.test(u)) return "invalid";
+    if (isFlaggedName(u)) return "blocked";
     // Never leave the field stuck on "Checking…": give up after 8s.
     const timeout = new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 8000));
     const result = await Promise.race([

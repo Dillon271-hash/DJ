@@ -179,6 +179,14 @@ export function Welcome() {
         them, and build your all-time list.
       </p>
 
+      <div className="prototype-note" role="note">
+        <span className="prototype-tag">Prototype</span>
+        <p>
+          Disko is an early prototype. Features may change, things may break, and saved data could be reset while
+          it's being built.
+        </p>
+      </div>
+
       {authLinkError && (
         <p className="auth-notice" role="alert">
           {authLinkError}. Request a new link below.

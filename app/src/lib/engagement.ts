@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { supabase } from "./supabase";
 import { useEncoreStore } from "./store";
 import type { SetLog } from "./types";
+import { FLAGGED_MESSAGE, isFlagged } from "./moderation";
 
 // Likes, comments and sharing on logged sets. Counts live in one small
 // store keyed by log id so a feed card and the set page stay in sync.
@@ -118,7 +119,7 @@ export async function fetchComments(logId: string): Promise<Comment[]> {
     body: string;
     created_at: string;
     who: { display_name: string } | null;
-  }[]).map((r) => ({
+  }[]).filter((r) => !isFlagged(r.body)).map((r) => ({
     id: r.id,
     logId: r.log_id,
     userId: r.user_id,
@@ -132,11 +133,13 @@ export async function addComment(logId: string, body: string): Promise<Comment |
   const text = body.trim();
   if (!supabase || !text) return "Write something first.";
   if (text.length > 500) return "Keep it under 500 characters.";
+  if (isFlagged(text)) return FLAGGED_MESSAGE;
   const { data, error } = await supabase
     .from("log_comments")
     .insert({ log_id: logId, body: text })
     .select("id, created_at")
     .single();
+  if (error?.code === "23514") return FLAGGED_MESSAGE;
   if (error || !data) return "Couldn't post that — try again.";
   useEngagement.getState().bumpComments(logId, 1);
   const me = useEncoreStore.getState();

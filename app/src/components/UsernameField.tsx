@@ -67,6 +67,8 @@ export function UsernameField({
             ? "Checking…"
             : status === "same"
               ? "That's your current username"
+              : status === "blocked"
+                ? "That username isn't allowed. Pick another"
               : status === "offline"
                 ? "Couldn't check right now (can't reach Disko's servers)"
               : "3–20 letters, numbers, _ or .";
@@ -90,7 +92,7 @@ export function UsernameField({
           aria-describedby={`${id}-hint`}
         />
         <span className="username-mark" aria-hidden="true">
-          {status === "available" ? "✓" : status === "taken" || status === "invalid" ? "✕" : ""}
+          {status === "available" ? "✓" : status === "taken" || status === "invalid" || status === "blocked" ? "✕" : ""}
         </span>
       </div>
       <p id={`${id}-hint`} className={`username-hint ${status}`} aria-live="polite">
